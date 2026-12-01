@@ -13,7 +13,8 @@
         android:allowBackup="false"
         android:label="UE4 Viewer"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="true"
+        android:extractNativeLibs="true">
         <!-- usesCleartextTraffic zaroori he: WebView http://127.0.0.1 kholega,
              Android 9+ default me cleartext (non-https) block karta he. -->
 
