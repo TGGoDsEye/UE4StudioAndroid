@@ -95,7 +95,9 @@ class MainActivity : ComponentActivity() {
     private fun startPythonServer() {
         bgExecutor.execute {
             try {
-                val baseDir = File(getExternalFilesDir(null), "UE4_Viewer").apply { mkdirs() }
+                val extDir = getExternalFilesDir(null)
+                    ?: throw IllegalStateException("getExternalFilesDir(null) null aaya - external storage abhi mounted/ready nahi he")
+                val baseDir = File(extDir, "UE4_Viewer").apply { mkdirs() }
                 val dataDir = filesDir  // app-private internal storage
                 val nativeLibDir = applicationInfo.nativeLibraryDir
 
@@ -106,8 +108,18 @@ class MainActivity : ComponentActivity() {
                 ).toString()
 
                 runOnUiThread { webView.loadUrl(url) }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.e("UE4Viewer", "Python server start fail hua", e)
+                val trace = Log.getStackTraceString(e)
+                val safe = trace
+                    .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                    .replace("\n", "<br>")
+                val html = "<html><body style='background:#111;color:#f55;" +
+                    "font-family:monospace;font-size:12px;padding:12px;" +
+                    "word-wrap:break-word'><b>Python server start fail hua:</b><br><br>$safe</body></html>"
+                runOnUiThread {
+                    webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+                }
             }
         }
     }
