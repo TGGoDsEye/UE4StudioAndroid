@@ -48,6 +48,17 @@ android {
         }
     }
 
+    // libacl_dump.so / libcrn_dump.so standalone executables hain (JNI library
+    // nahi), Python subprocess se file path se chalani hain - isliye inhe
+    // APK ke andar compressed nahi, disk par real file ki tarah extract hona
+    // ZAROORI he (AndroidManifest.xml me bhi extractNativeLibs="true" he,
+    // ye yahan Gradle side se wahi force karta he).
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
