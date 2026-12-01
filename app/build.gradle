@@ -23,6 +23,12 @@ android {
         }
 
         python {
+            // Chaquopy default purana Python bundle karta he jisme naye
+            // syntax jaise "str | bytes" (PEP 604, Python 3.10+) crash karte
+            // hain - isliye version pin karna zaroori he. 3.10 se zyada naya
+            // mat lena, zstandard ka prebuilt Android wheel sirf isi tak he.
+            version "3.10"
+
             // Build machine (GitHub runner) ka python3 - isse sirf pip download/build
             // hota he, APK ke andar Chaquopy apna hi Python bundle karta he.
             buildPython "python3"
