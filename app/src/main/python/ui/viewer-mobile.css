@@ -1,0 +1,30 @@
+/* UModel-style 3D viewer toolbar */
+.viewer { isolation: isolate; }
+.viewer-toolbar {
+  position: absolute;
+  z-index: 5;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  padding: 6px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 12px;
+  background: rgba(8,12,20,.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.viewer-toolbar button { min-width: 38px; min-height: 38px; width: 38px; padding: 0; color: #dfe9fb; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.12); }
+.viewer-toolbar .viewer-tool-on { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; }
+.viewer-fov { width: 88px !important; min-height: 28px !important; height: 28px; accent-color: var(--accent); }
+.viewer-fov-label { color: #cbd5e1; font-size: 11px; }
+.viewer .overlay { z-index: 4; }
+.viewer canvas { position: relative; z-index: 1; }
+.viewer .spin { z-index: 6; }
+
+@media (max-width: 520px) {
+  .viewer-toolbar { left: 10px; right: 10px; justify-content: center; }
+  .viewer-fov { width: 70px !important; }
+}
