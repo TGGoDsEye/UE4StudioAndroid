@@ -3,11 +3,12 @@
 import mimetypes
 import os
 import shutil
+import time
 
 from core.base import Module, action
 from core.smart.classify import Classifier, classify_header, classify_hit
+from core.smart import pak_browser
 from core.types import ApiError
-
 
 FILE_KINDS = {".bnk": "Audio", ".wem": "Audio", ".ogg": "Audio", ".wav": "Audio", ".ini": "Files", ".txt": "Files", ".json": "Files",
               ".lua": "Files", ".xml": "Files", ".csv": "Files", ".locres": "Files", ".png": "Textures", ".jpg": "Textures"}
@@ -24,19 +25,68 @@ def _hit(h, cmap=None):
 
 class PakModule(Module):
     name = "pak"
-    version = "1.0"
-    description = "PAK index, search, resolve (smart unpack)"
+    version = "1.1"
+    description = "PAK index, search, archive browse, resolve (smart unpack)"
 
     @action("paks", doc="index ke PAK files: files, version, priority, error")
     def paks(self, ctx):
         return {"paks": ctx.index.paks(), "stats": ctx.index.stats()}
+
+    @action("contents", params={"pak": {"type": "str", "required": True}, "q": {"type": "str"},
+                                 "offset": {"type": "int", "default": 0, "min": 0},
+                                 "limit": {"type": "int", "default": 50, "min": 1, "max": 200}},
+            doc="PAK ke indexed entries ki paged list; har file ka size aur known asset type")
+    def contents(self, ctx, pak, q=None, offset=0, limit=50):
+        result = pak_browser.contents(ctx.index, pak, q=q, offset=offset, limit=limit)
+        if result is None:
+            raise ApiError("not_found", "PAK index me nahi hai: %s" % pak)
+        return result
+
+    @action("classify_pak", slow=True, params={"pak": {"type": "str", "required": True},
+                                                "seconds": {"type": "int", "default": 60, "min": 1, "max": 3600}},
+            doc="sirf is PAK ke unclassified uasset/umap headers ko classify karo; unpacked payload nahi")
+    def classify_pak(self, ctx, pak, seconds=60):
+        if not any(item["name"] == pak for item in ctx.index.paks()):
+            raise ApiError("not_found", "PAK index me nahi hai: %s" % pak)
+        started = time.time()
+        done = failed = 0
+        batch = 100
+        while time.time() - started < seconds:
+            ids = pak_browser.unclassified_ids(ctx.index, pak, batch)
+            if not ids:
+                break
+            rows = []
+            for file_id in ids:
+                hit = ctx.index.hit_by_id(file_id)
+                if hit is None:
+                    continue
+                try:
+                    info = classify_header(ctx.resolver.read(hit), hit.path)
+                except Exception as exc:
+                    info = {"cls": None, "classes": [], "category": "Unknown", "skel_name": None,
+                            "skel_pkg": None, "err": "%s: %s" % (type(exc).__name__, exc)}
+                rows.append((file_id, hit.pkg, info["cls"], info["category"], ",".join(info["classes"]),
+                             info["skel_name"], info["skel_pkg"], info["err"]))
+                if info["err"]:
+                    failed += 1
+                else:
+                    done += 1
+            if rows:
+                ctx.index.class_put(rows)
+            if ctx.progress:
+                ctx.progress(done + failed, done + failed + len(pak_browser.unclassified_ids(ctx.index, pak, 1)), pak)
+            if len(ids) < batch:
+                break
+        remaining = len(pak_browser.unclassified_ids(ctx.index, pak, 1))
+        return {"done": done, "failed": failed, "remaining": remaining,
+                "seconds": round(time.time() - started, 2)}
 
     @action("sync", slow=True, params={"force": {"type": "bool", "default": False}}, doc="PAK folder ka index update (naye/badle/hataye)")
     def sync(self, ctx, force=False):
         return ctx.index.sync(ctx.paths.pak, progress=ctx.progress, force=force).as_dict()
 
     @action("search", params={"q": {"type": "str", "required": True}, "limit": {"type": "int", "default": 100, "min": 1, "max": 1000},
-                              "exts": {"type": "list"}, "companions": {"type": "bool", "default": False}},
+                               "exts": {"type": "list"}, "companions": {"type": "bool", "default": False}},
             doc="naam ka hissa dhundho (space se alag words, sab match). companions=false: .uexp/.ubulk alag item nahi")
     def search(self, ctx, q, limit=100, exts=None, companions=False):
         hits = ctx.index.search(q, limit=limit, exts=[e if e.startswith(".") else "." + e for e in exts] if exts else None, companions=companions)
@@ -87,7 +137,7 @@ class PakModule(Module):
             files = ctx.index.find(key)
             if not files:
                 loose = ctx.resolver.ensure_package(key) if (key.startswith("/") and ctx.resolver.has_package(key)) else None
-                if loose and loose["found"]:                           # UNPACKED (loose) package: header se class, index me save nahi
+                if loose and loose["found"]:
                     f = ctx.resolver._asset_file(loose)
                     with open(f, "rb") as fh:
                         info = classify_header(fh.read(), f)
@@ -109,8 +159,8 @@ class PakModule(Module):
         d = ctx.index.class_types()
         d["pending"] = ctx.index.class_pending_count()
         cats = {}
-        for t in d["types"]:
-            cats[t["category"]] = cats.get(t["category"], 0) + t["count"]
+        for item in d["types"]:
+            cats[item["category"]] = cats.get(item["category"], 0) + item["count"]
         d["categories"] = cats
         return d
 
@@ -126,7 +176,7 @@ class PakModule(Module):
         r = ctx.resolver.extract_path(path)
         ctx._raise_for(r)
         fp = r["file"]
-        if r.get("status") == "overlay":                              # loose file cache ke bahar hai -> server ke liye cache me copy
+        if r.get("status") == "overlay":
             dst = os.path.join(ctx.paths.cache, "loose", os.path.basename(fp))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(fp, dst)
@@ -137,7 +187,7 @@ class PakModule(Module):
     @action("set_priority", params={"pak": {"type": "str", "required": True}, "value": {"type": "int"}},
             doc="PAK ki priority haath se (bada = pehle). value na do to automatic")
     def set_priority(self, ctx, pak, value=None):
-        if not any(p["name"] == pak for p in ctx.index.paks()):
+        if not any(item["name"] == pak for item in ctx.index.paks()):
             raise ApiError("not_found", "PAK index me nahi hai: %s" % pak)
         ctx.index.set_priority(pak, value)
         return {"paks": ctx.index.paks()}
