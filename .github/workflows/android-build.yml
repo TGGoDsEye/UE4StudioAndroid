@@ -17,17 +17,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK + NDK
-        uses: android-actions/setup-android@v3
+      - name: Accept licenses & install NDK
+        run: |
+          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMGR" --licenses || true
+          "$SDKMGR" --install "ndk;26.1.10909125"
 
-      - name: Install NDK 26.1.10909125
-        run: sdkmanager --install "ndk;26.1.10909125"
-
-      # ------------------------------------------------------------------
-      # crn_dump - self-contained he (sirf apne hi headers chahiye,
-      # native-src/crn/ me already hain), seedha compile ho jata he.
-      # ------------------------------------------------------------------
-      - name: Build libcrn_dump.so
+      - name: Build native tools (crn_dump)
         run: |
           set -e
           NDK="$ANDROID_HOME/ndk/26.1.10909125"
@@ -37,28 +33,19 @@ jobs:
           "$CXX" -O2 -static-libstdc++ -static-libgcc \
             -o "$OUT/libcrn_dump.so" native-src/crn/crn_dump.cpp
 
-      # ------------------------------------------------------------------
-      # acl_dump - isko ACL library (header-only) chahiye jo repo me nahi he,
-      # isliye build ke time official source se clone karte hain (jaisa
-      # ue4cfg.py desktop/Termux par khud karta hai - same version v1.2.1).
-      # ------------------------------------------------------------------
       - name: Clone ACL library (v1.2.1)
         run: git clone --depth 1 --branch v1.2.1 https://github.com/nfrechette/acl.git /tmp/acl
 
-      - name: Build libacl_dump.so
+      - name: Build native tools (acl_dump)
         run: |
           set -e
           NDK="$ANDROID_HOME/ndk/26.1.10909125"
           CXX="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++"
           OUT=app/src/main/jniLibs/arm64-v8a
-          mkdir -p "$OUT"
           "$CXX" -std=c++11 -O2 -static-libstdc++ -static-libgcc \
             -I /tmp/acl/includes \
             -o "$OUT/libacl_dump.so" native-src/acl_dump.cpp
 
-      # Is repo me Gradle wrapper (gradlew) shamil nahi he, isliye setup-gradle
-      # action khud Gradle install karke chalata he. (Android Studio me khologe
-      # to wo khud-ba-khud wrapper bana dega - "Sync Project" pe.)
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
