@@ -1,0 +1,73 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'com.chaquo.python'
+}
+
+android {
+    namespace 'com.abyssrte.ue4viewer'
+    compileSdk 34
+    ndkVersion "26.1.10909125"   // acl_dump/crn_dump native build isi version se match karna (README dekho)
+
+    defaultConfig {
+        applicationId "com.abyssrte.ue4viewer"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0-step7"
+
+        ndk {
+            // Pehle sirf arm64-v8a - 99% real phones isi par hain.
+            // Emulator me test karna ho to yahan "x86_64" bhi add karo.
+            abiFilters "arm64-v8a"
+        }
+
+        python {
+            // Build machine (GitHub runner) ka python3 - isse sirf pip download/build
+            // hota he, APK ke andar Chaquopy apna hi Python bundle karta he.
+            buildPython "python3"
+            pip {
+                // Ye sab ya to Chaquopy ke apne prebuilt repo me hain, ya pure-Python
+                // wheel hain - bina extra kaam ke install ho jayengi.
+                install "pycryptodome"
+                install "zstandard"
+                install "Pillow"
+                install "gmalg"
+
+                // texture2ddecoder aur wem2ogg JAAN-BOOJH KE yahan NAHI hain -
+                // inke liye Android (arm64) wheel pehle khud banana padega
+                // (README.md -> "Native deps jo abhi bhi banani hain" dekho).
+                // Ban jaye to:  install "/path/to/texture2ddecoder-<ver>-android.whl"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    sourceSets {
+        main {
+            // ue4app ka core/modules/services/api/ui yahi se Chaquopy utha ke
+            // APK me daalta he.
+            python.srcDirs = ["src/main/python"]
+        }
+    }
+}
+
+dependencies {
+    // ComponentActivity + registerForActivityResult (file chooser) ke liye.
+    // WebView khud android.webkit ka hi he, extra dependency nahi chahiye.
+    implementation 'androidx.activity:activity-ktx:1.9.0'
+    implementation 'androidx.core:core-ktx:1.13.1'
+}

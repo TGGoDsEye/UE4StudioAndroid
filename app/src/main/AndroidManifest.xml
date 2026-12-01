@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        Server sirf 127.0.0.1 (loopback) par bind hota he (api/http.py check karta he),
+        kabhi bahar nahi jata. INTERNET permission sirf isliye chahiye kyunki WebView
+        ka network stack kisi bhi http:// request (loopback sahit) ke liye ye permission
+        maangta he - actual data device se bahar kabhi nahi jata.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="false"
+        android:label="UE4 Viewer"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        android:usesCleartextTraffic="true">
+        <!-- usesCleartextTraffic zaroori he: WebView http://127.0.0.1 kholega,
+             Android 9+ default me cleartext (non-https) block karta he. -->
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
