@@ -17,11 +17,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK + NDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install NDK 26.1.10909125
-        run: sdkmanager --install "ndk;26.1.10909125"
+      - name: Accept licenses & install NDK
+        run: |
+          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMGR" --licenses || true
+          "$SDKMGR" --install "ndk;26.1.10909125"
 
       # ------------------------------------------------------------------
       # crn_dump - self-contained he (sirf apne hi headers chahiye,
