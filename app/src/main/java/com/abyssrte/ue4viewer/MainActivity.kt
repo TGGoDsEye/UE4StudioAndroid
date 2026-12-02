@@ -143,23 +143,25 @@ class MainActivity : ComponentActivity() {
     private fun startPythonServer() {
         bgExecutor.execute {
             try {
-                // PAK files ab Downloads se uthenge (user wahi daalega), OUTPUT/
-                // UNPACKED app ke apne external folder me, aur INDEX/CACHE
-                // poori tarah app-private internal storage me (data_dir).
+                // Sab kuch user ko dikhne wala (PAK input, OUTPUT export,
+                // UNPACKED) ek hi jagah: Downloads/UE4_Viewer/ - PAK isi ke
+                // andar "PAK" subfolder me (AppPaths ka default base/PAK).
+                // INDEX/CACHE/settings poori tarah app-private internal
+                // storage me (data_dir) - inhe user ko dekhne/chhedne ki
+                // zarurat nahi.
                 val downloads = Environment.getExternalStoragePublicDirectory(
                     Environment.DIRECTORY_DOWNLOADS
                 )
-                val extBase = File(getExternalFilesDir(null), "UE4_Viewer").apply { mkdirs() }
+                val base = File(downloads, "UE4_Viewer").apply { mkdirs() }
                 val dataDir = filesDir  // app-private internal storage
 
                 val py = Python.getInstance()
                 val entry: PyObject = py.getModule("android_entry")
                 val url: String = entry.callAttr(
                     "start",
-                    extBase.absolutePath,
+                    base.absolutePath,
                     dataDir.absolutePath,
-                    applicationInfo.nativeLibraryDir,
-                    downloads.absolutePath
+                    applicationInfo.nativeLibraryDir
                 ).toString()
 
                 runOnUiThread { webView.loadUrl(url) }
