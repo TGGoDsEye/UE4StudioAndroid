@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple isometric cube/box - "3D model viewer" ko represent karta he -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#4C8DFF"
+        android:pathData="M54,24 L80,38 L80,70 L54,84 L28,70 L28,38 Z" />
+    <path
+        android:fillColor="#2E6FE0"
+        android:pathData="M54,54 L80,38 L80,70 L54,84 Z" />
+    <path
+        android:fillColor="#73A8FF"
+        android:pathData="M54,24 L80,38 L54,54 L28,38 Z" />
+</vector>
